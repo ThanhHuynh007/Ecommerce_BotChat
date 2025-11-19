@@ -1,20 +1,10 @@
-import { Checkbox, Form } from "antd";
-import React, { useEffect, useState, useCallback } from "react";
+import { Form } from "antd";
 import {
-  CustomCheckbox,
-  WrapperCountOrder,
-  WrapperInfo,
-  WrapperItemOrder,
-  WrapperLeft,
-  WrapperListOrder,
-  WrapperRight,
-  WrapperStyleHeader,
-  WrapperStyleHeaderDilivery,
-  WrapperTotal,
-} from "./style";
-import { DeleteOutlined, MinusOutlined, PlusOutlined } from "@ant-design/icons";
-import { WrapperInputNumber } from "../../components/ProductDetailsComponent/style";
-import ButtonComponent from "../../components/ButtonComponent/ButtonComponent";
+  DeleteOutlined,
+  MinusOutlined,
+  PlusOutlined,
+} from "@ant-design/icons";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   decreaseAmount,
@@ -24,7 +14,6 @@ import {
   selectedOrder,
 } from "../../redux/slices/orderSlide";
 import { convertPrice } from "../../utils";
-import { useMemo } from "react";
 import ModalComponent from "../../components/ModalComponent/ModalComponent";
 import InputComponent from "../../components/InputComponent/InputComponent";
 import { useMutationHooks } from "../../hooks/useMutationHook";
@@ -33,7 +22,6 @@ import Loading from "../../components/LoadingComponent/Loading";
 import * as message from "../../components/Message/Message";
 import { updateUser } from "../../redux/slices/userSlide";
 import { useNavigate } from "react-router-dom";
-import StepComponent from "../../components/StepConponent/StepComponent";
 
 const OrderPage = () => {
   const order = useSelector((state) => state.order);
@@ -194,285 +182,218 @@ const OrderPage = () => {
     }));
   }, []);
 
-  const itemsDelivery = [
+  const deliveryBenefits = [
     {
-      title: "20.000 VND",
-      description: "Dưới 200.000 VND",
+      label: "Dưới 200K",
+      description: "Phí 20.000đ",
+      active: diliveryPriceMemo === 20000,
     },
     {
-      title: "10.000 VND",
-      description: "Từ 200.000 VND đến dưới 500.000 VND",
+      label: "200K - 500K",
+      description: "Phí 10.000đ",
+      active: diliveryPriceMemo === 10000,
     },
     {
-      title: "Free ship",
-      description: "Trên 500.000 VND",
+      label: "Trên 500K",
+      description: "Free ship",
+      active: diliveryPriceMemo === 0,
     },
   ];
 
   return (
-    <div style={{ background: "#f5f5fa", width: "100%", height: "100vh" }}>
-      <div style={{ height: "100%", width: "1270px", margin: "0 auto" }}>
-        <h3 style={{ fontWeight: "bold", paddingTop: "15px", margin: "0" }}>
-          Giỏ hàng
-        </h3>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            paddingTop: "10px",
-          }}
-        >
-          <WrapperLeft>
-            <h4 style={{ margin: "3px 0 10px" }}>Phí giao hàng</h4>
-            <WrapperStyleHeaderDilivery>
-              <StepComponent
-                items={itemsDelivery}
-                current={
-                  diliveryPriceMemo === 10000
-                    ? 1
-                    : diliveryPriceMemo === 20000
-                    ? 0
-                    : 2
-                }
-              />
-            </WrapperStyleHeaderDilivery>
-            <WrapperStyleHeader>
-              <span style={{ display: "inline-block", width: "390px" }}>
-                <CustomCheckbox
+    <div className="space-y-6">
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="flex-1 space-y-4">
+          <div className="rounded-3xl bg-white p-4 shadow-sm">
+            <h3 className="text-lg font-semibold text-slate-800">
+              Ưu đãi giao hàng
+            </h3>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              {deliveryBenefits.map((benefit) => (
+                <div
+                  key={benefit.label}
+                  className={`rounded-2xl border p-3 text-sm ${
+                    benefit.active
+                      ? "border-tikiBlue bg-tikiBlue/5 text-tikiBlue"
+                      : "border-slate-200 text-slate-600"
+                  }`}
+                >
+                  <p className="font-semibold">{benefit.label}</p>
+                  <p>{benefit.description}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-3xl bg-white p-4 shadow-sm">
+            <div className="flex items-center justify-between gap-4 border-b border-slate-100 pb-3 text-sm font-semibold text-slate-700">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
                   onChange={handleOnchangeCheckAll}
-                  checked={listChecked?.length === order?.orderItems?.length}
+                  checked={
+                    order?.orderItems?.length > 0 &&
+                    listChecked?.length === order?.orderItems?.length
+                  }
+                  className="h-4 w-4 rounded border-slate-300"
                 />
-                <span> Tất cả ({order?.orderItems?.length} sản phẩm)</span>
-              </span>
-              <div
-                style={{
-                  flex: 1,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                }}
-              >
-                <span>Đơn giá</span>
-                <span>Số lượng</span>
-                <span>Thành tiền</span>
-                <DeleteOutlined
-                  style={{ cursor: "pointer" }}
+                Tất cả ({order?.orderItems?.length || 0} sản phẩm)
+              </label>
+              <div className="flex flex-1 items-center justify-end gap-6 text-xs text-slate-400">
+                <span className="hidden sm:block">Đơn giá</span>
+                <span className="hidden sm:block">Số lượng</span>
+                <span className="hidden sm:block">Thành tiền</span>
+                <button
                   onClick={handleRemoveAllOrder}
-                />
+                  className="text-slate-400 hover:text-tikiOrange"
+                >
+                  <DeleteOutlined />
+                </button>
               </div>
-            </WrapperStyleHeader>
-            <WrapperListOrder>
-              {order?.orderItems?.map((item) => (
-                <WrapperItemOrder key={item?.product}>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              {order?.orderItems?.length ? (
+                order?.orderItems?.map((item) => (
                   <div
-                    style={{
-                      width: "390px",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 4,
-                    }}
+                    key={item?.product}
+                    className="flex flex-col gap-4 rounded-2xl border border-slate-100 p-4 shadow-sm sm:flex-row"
                   >
-                    <CustomCheckbox
-                      onChange={onChange}
-                      value={item?.product}
-                      checked={listChecked.includes(item?.product)}
-                    />
-                    <img
-                      src={item?.image}
-                      style={{
-                        width: "77px",
-                        height: "79px",
-                        objectFit: "cover",
-                      }}
-                    />
-                    <div
-                      style={{
-                        width: 260,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {item?.name}
-                    </div>
-                  </div>
-                  <div
-                    style={{
-                      flex: 1,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                    }}
-                  >
-                    <span>
-                      <span style={{ fontSize: "15px", color: "#242424" }}>
+                    <label className="flex items-start gap-3 sm:w-1/2">
+                      <input
+                        type="checkbox"
+                        value={item?.product}
+                        checked={listChecked.includes(item?.product)}
+                        onChange={onChange}
+                        className="mt-2 h-4 w-4 rounded border-slate-300"
+                      />
+                      <img
+                        src={item?.image}
+                        alt={item?.name}
+                        className="h-24 w-24 rounded-2xl object-cover"
+                      />
+                      <div className="flex-1">
+                        <p className="font-semibold text-slate-800">
+                          {item?.name}
+                        </p>
+                        <p className="text-xs text-slate-400">
+                          {item?.type || "Phân loại mặc định"}
+                        </p>
+                        <p className="mt-2 text-sm text-slate-500">
+                          Giao nhanh 2h • Đổi trả 7 ngày
+                        </p>
+                      </div>
+                    </label>
+                    <div className="flex flex-1 flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
+                      <span className="font-semibold text-slate-800">
                         {convertPrice(item?.price)}
                       </span>
-                    </span>
-                    <WrapperCountOrder>
-                      <button
-                        style={{
-                          border: "none",
-                          background: "transparent",
-                          cursor: "pointer",
-                        }}
-                        onClick={() =>
-                          handleChangeCount("decrease", item?.product, item?.amount === 1)
-                        }
-                      >
-                        <MinusOutlined style={{ color: "#000", fontSize: "10px" }} />
-                      </button>
-                      <WrapperInputNumber
-                        value={item?.amount}
-                        size="small"
-                        min={1}
-                        max={item?.countInstock}
-                      />
-                      <button
-                        style={{
-                          border: "none",
-                          background: "transparent",
-                          cursor: "pointer",
-                        }}
-                        onClick={() =>
-                          handleChangeCount(
-                            "increase",
-                            item?.product,
-                            item?.amount === item?.countInstock
-                          )
-                        }
-                      >
-                        <PlusOutlined style={{ color: "#000", fontSize: "10px" }} />
-                      </button>
-                    </WrapperCountOrder>
-                    <span
-                      style={{
-                        color: "rgb(255, 66, 78)",
-                        fontSize: "15px",
-                        fontWeight: 500,
-                      }}
-                    >
-                      {convertPrice(item?.price * item?.amount)}
-                    </span>
-                    <DeleteOutlined
-                      style={{ cursor: "pointer" }}
-                      onClick={() => handleDeleteOrder(item?.product)}
-                    />
+                      <div className="flex items-center rounded-full border border-slate-200">
+                        <button
+                          className="px-3 py-2 text-slate-500"
+                          onClick={() =>
+                            handleChangeCount(
+                              "decrease",
+                              item?.product,
+                              item?.amount === 1
+                            )
+                          }
+                        >
+                          <MinusOutlined />
+                        </button>
+                        <span className="w-10 text-center font-semibold">
+                          {item?.amount}
+                        </span>
+                        <button
+                          className="px-3 py-2 text-slate-500"
+                          onClick={() =>
+                            handleChangeCount(
+                              "increase",
+                              item?.product,
+                              item?.amount === item?.countInstock
+                            )
+                          }
+                        >
+                          <PlusOutlined />
+                        </button>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-base font-semibold text-tikiOrange">
+                          {convertPrice(item?.price * item?.amount)}
+                        </p>
+                        <button
+                          className="text-xs text-slate-400 hover:text-tikiOrange"
+                          onClick={() => handleDeleteOrder(item?.product)}
+                        >
+                          Xóa
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                </WrapperItemOrder>
-              ))}
-            </WrapperListOrder>
-          </WrapperLeft>
-          <WrapperRight>
-            <div style={{ width: "100%", paddingTop: "30px" }}>
-              <WrapperInfo>
-                <div>
-                  <span>Địa chỉ: </span>
-                  <span style={{ fontWeight: "bold" }}>
-                    {`${user?.address} ${user?.city}`}
-                  </span>
-                  <span
-                    onClick={handleChangeAddress}
-                    style={{ color: "#9255FD", cursor: "pointer" }}
-                  >
-                    Thay đổi
-                  </span>
+                ))
+              ) : (
+                <div className="rounded-2xl bg-slate-50 p-6 text-center text-slate-500">
+                  Giỏ hàng trống. Hãy thêm sản phẩm để tiếp tục mua sắm.
                 </div>
-              </WrapperInfo>
-              <WrapperInfo>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                  }}
-                >
-                  <span>Tạm tính</span>
-                  <span
-                    style={{
-                      color: "#000",
-                      fontSize: "14px",
-                      fontWeight: "bold",
-                    }}
-                  >
-                    {convertPrice(priceMemo)}
-                  </span>
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                  }}
-                >
-                  <span>Giảm giá</span>
-                  <span
-                    style={{
-                      color: "#000",
-                      fontSize: "14px",
-                      fontWeight: "bold",
-                    }}
-                  >
-                    {convertPrice(priceDiscountMemo)}
-                  </span>
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                  }}
-                >
-                  <span>Phí giao hàng</span>
-                  <span
-                    style={{
-                      color: "#000",
-                      fontSize: "14px",
-                      fontWeight: "bold",
-                    }}
-                  >
-                    {convertPrice(diliveryPriceMemo)}
-                  </span>
-                </div>
-              </WrapperInfo>
-              <WrapperTotal>
-                <span>Tổng tiền</span>
-                <span style={{ display: "flex", flexDirection: "column" }}>
-                  <span
-                    style={{
-                      color: "rgb(254, 56, 52)",
-                      fontSize: "24px",
-                      fontWeight: "bold",
-                    }}
-                  >
-                    {convertPrice(totalPriceMemo)}
-                  </span>
-                  <span style={{ color: "#000", fontSize: "11px" }}>
-                    (Đã bao gồm VAT nếu có)
-                  </span>
-                </span>
-              </WrapperTotal>
+              )}
             </div>
-            <ButtonComponent
-              onClick={handleAddCard}
-              size={40}
-              styleButton={{
-                background: "rgb(255, 57, 69)",
-                height: "48px",
-                width: "360px",
-                border: "none",
-                borderRadius: "4px",
-                color: "#fff",
-                fontSize: "15px",
-                fontWeight: "700",
-                marginLeft: "40px",
-                marginTop: "-5px",
-              }}
-              textButton={"Mua hàng"}
-            />
-          </WrapperRight>
+          </div>
+        </div>
+
+        <div className="w-full rounded-3xl bg-white p-4 shadow-sm lg:w-[360px]">
+          <div className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">
+            <p className="font-semibold text-slate-800">Địa chỉ giao hàng</p>
+            <p className="mt-2 text-sm">
+              {user?.name} • {user?.phone}
+            </p>
+            <p className="text-sm text-slate-500">
+              {user?.address} - {user?.city}
+            </p>
+            <button
+              className="mt-2 text-sm font-semibold text-tikiBlue"
+              onClick={handleChangeAddress}
+            >
+              Thay đổi
+            </button>
+          </div>
+          <div className="mt-4 space-y-3 text-sm text-slate-600">
+            <div className="flex items-center justify-between">
+              <span>Tạm tính</span>
+              <span className="font-semibold text-slate-900">
+                {convertPrice(priceMemo)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span>Giảm giá</span>
+              <span className="font-semibold text-slate-900">
+                {convertPrice(priceDiscountMemo)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span>Phí giao hàng</span>
+              <span className="font-semibold text-slate-900">
+                {convertPrice(diliveryPriceMemo)}
+              </span>
+            </div>
+          </div>
+          <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
+            <div>
+              <p className="text-xs text-slate-400">Tổng tiền</p>
+              <p className="text-2xl font-bold text-tikiOrange">
+                {convertPrice(totalPriceMemo)}
+              </p>
+            </div>
+            <p className="text-xs text-slate-400">(Đã bao gồm VAT)</p>
+          </div>
+          <button
+            className="mt-4 w-full rounded-full bg-tikiOrange py-3 text-base font-semibold text-white shadow-lg"
+            onClick={handleAddCard}
+          >
+            Tiến hành đặt hàng
+          </button>
         </div>
       </div>
+
       <ModalComponent
         title="Cập nhật thông tin giao hàng"
         open={isOpenModalUpdateInfo}
@@ -482,13 +403,13 @@ const OrderPage = () => {
         <Loading isPending={isPending}>
           <Form
             name="basic"
-            labelCol={{ span: 4 }}
-            wrapperCol={{ span: 20 }}
+            labelCol={{ span: 5 }}
+            wrapperCol={{ span: 19 }}
             autoComplete="on"
             form={form}
           >
             <Form.Item
-              label="Name"
+              label="Tên"
               name="name"
               rules={[{ required: true, message: "Vui lòng nhập tên!" }]}
             >
@@ -499,7 +420,7 @@ const OrderPage = () => {
               />
             </Form.Item>
             <Form.Item
-              label="City"
+              label="Thành phố"
               name="city"
               rules={[{ required: true, message: "Vui lòng nhập thành phố!" }]}
             >
@@ -510,7 +431,7 @@ const OrderPage = () => {
               />
             </Form.Item>
             <Form.Item
-              label="Phone"
+              label="Số điện thoại"
               name="phone"
               rules={[{ required: true, message: "Vui lòng nhập số điện thoại!" }]}
             >
@@ -521,7 +442,7 @@ const OrderPage = () => {
               />
             </Form.Item>
             <Form.Item
-              label="Address"
+              label="Địa chỉ"
               name="address"
               rules={[{ required: true, message: "Vui lòng nhập địa chỉ!" }]}
             >

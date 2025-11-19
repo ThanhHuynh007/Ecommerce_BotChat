@@ -1,6 +1,6 @@
-import axios from "axios";
+import { axiosClient } from "../config/api";
 
-export const sendMessageToBot = async (message) => {
-  const res = await axios.post("http://localhost:3001/api/chatbot", { message });
-  return res.data.reply;
+export const sendMessageToBot = async (payload) => {
+  const res = await axiosClient.post("/chatbot/message", payload);
+  return res.data;
 };

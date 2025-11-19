@@ -92,7 +92,8 @@ import { useDispatch, useSelector } from "react-redux";
 import * as UserService from "./services/UserService";
 import { updateUser } from "./redux/slices/userSlide";
 import Loading from "./components/LoadingComponent/Loading";
-import Chatbot from "./components/ChatBotComponent/ChatBotComponent";
+import ChatbotWidget from "./components/chatbot/ChatbotWidget";
+import { ChatbotProvider } from "./context/ChatbotContext";
 
 function App() {
   const dispatch = useDispatch();
@@ -148,46 +149,36 @@ function App() {
   };
 
   return (
-    <div>
-      <Loading isPending={isPending}>
-        <Router>
-          <Routes>
-            {routes.map((route) => {
-              const Page = route.page;
-              const isCheckAuth = !route.isPrivate || user.isAdmin;
-              const Layout = route.isShowHeader ? Default : Fragment;
+    <ChatbotProvider>
+      <div className="min-h-screen bg-tikiGray">
+        <Loading isPending={isPending}>
+          <Router>
+            <Routes>
+              {routes.map((route) => {
+                const Page = route.page;
+                const isCheckAuth = !route.isPrivate || user.isAdmin;
+                const Layout = route.isShowHeader ? Default : Fragment;
 
-              // Chỉ render Route nếu isCheckAuth là true
-              if (!isCheckAuth) return null;
+                if (!isCheckAuth) return null;
 
-              return (
-                <Route
-                  key={route.path}
-                  path={route.path}
-                  element={
-                    <Layout>
-                      <Page />
-                    </Layout>
-                  }
-                />
-              );
-            })}
-          </Routes>
-        </Router>
-      </Loading>
-      <div
-        style={{
-          position: "fixed",
-          bottom: "20px",
-          right: "20px",
-          zIndex: 9999,
-          width: "360px",
-          maxHeight: "80vh",
-        }}
-      >
-        <Chatbot />
+                return (
+                  <Route
+                    key={route.path}
+                    path={route.path}
+                    element={
+                      <Layout>
+                        <Page />
+                      </Layout>
+                    }
+                  />
+                );
+              })}
+            </Routes>
+          </Router>
+        </Loading>
+        <ChatbotWidget />
       </div>
-    </div>
+    </ChatbotProvider>
   );
 }
 

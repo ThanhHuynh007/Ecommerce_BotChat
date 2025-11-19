@@ -117,7 +117,16 @@ const TableComponent = (props) => {
   };
 
   const handleDeleteAll = () => {
-    handleDeleteMany(rowSelectedKeys);
+    Modal.confirm({
+      title: "Xoá các sản phẩm đã chọn?",
+      content: `Bạn chuẩn bị xoá ${rowSelectedKeys.length} sản phẩm. Thao tác không thể hoàn tác.`,
+      okText: "Xoá",
+      okButtonProps: {
+        className: "bg-tikiOrange border-none text-white",
+      },
+      cancelText: "Huỷ",
+      onOk: () => handleDeleteMany(rowSelectedKeys),
+    });
   };
 
   const handleExportClick = () => {
@@ -160,24 +169,24 @@ const TableComponent = (props) => {
 
   return (
     <Loading isPending={isPending}>
-      {rowSelectedKeys.length > 0 && (
-        <div
-          style={{
-            background: "#1d1ddd",
-            color: "#fff",
-            fontWeight: "bold",
-            padding: "10px",
-            cursor: "pointer",
-          }}
-          onClick={handleDeleteAll}
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        {rowSelectedKeys.length > 0 && (
+          <Button
+            danger
+            onClick={handleDeleteAll}
+            className="rounded-full px-4 py-2 font-semibold"
+          >
+            Xoá {rowSelectedKeys.length} mục
+          </Button>
+        )}
+        <Button
+          type="primary"
+          onClick={handleExportClick}
+          className="rounded-full bg-tikiBlue px-4 py-2 text-sm font-semibold"
         >
-          Xóa tất cả
-        </div>
-      )}
-
-      <Button type="primary" onClick={handleExportClick} style={{ marginBottom: 10 }}>
-        Export Excel
-      </Button>
+          Xuất Excel
+        </Button>
+      </div>
 
       <Table
         rowSelection={{
