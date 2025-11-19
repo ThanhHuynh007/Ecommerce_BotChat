@@ -81,11 +81,21 @@ const loginUser = (userLogin) => {
                 id: checkUser.id,
                 isAdmin: checkUser.isAdmin
             })
+
+            const safeUser = {
+                id: checkUser.id,
+                name: checkUser.name,
+                email: checkUser.email,
+                phone: checkUser.phone,
+                avatar: checkUser.avatar,
+                isAdmin: checkUser.isAdmin,
+            };
             resolve({
                 status: 'OK',
                 message: 'SUCCESS',
                 access_token,
-                refresh_token
+                refresh_token,
+                user: safeUser,
               })
             
         } catch(e) {
@@ -206,5 +216,5 @@ module.exports = {
     deleteUser,
     getAllUser,
     getDetailsUser,
-    deleteManyUser
+    deleteManyUser,
 }

@@ -88,6 +88,18 @@ const getAllType = async (req, res) => {
     }
 };
 
+const createProductType = async (req, res) => {
+    try {
+        const response = await ProductService.createProductType(req.body);
+        if (response.status !== 'OK') {
+            return error(res, response.message || 'Unable to create type');
+        }
+        return success(res, response.message, response.data);
+    } catch (e) {
+        return error(res, e.message || 'Internal server error', 500);
+    }
+};
+
 module.exports = {
   createProduct,
   updateProduct,
@@ -95,5 +107,6 @@ module.exports = {
   deleteProduct,
   deleteMany,
   getAllProduct,
-  getAllType
+  getAllType,
+  createProductType
 };

@@ -18,6 +18,8 @@ const ProductRouter = require("./ProductRouter");
 const OrderRouter = require("./OrderRouter");
 const PaymentRouter = require("./PaymentRouter");
 const ChatbotRouter = require("./ChatBotRouter");
+const AdminRouter = require("./AdminRouter");
+const AddressRouter = require("./AddressRouter");
 
 const router = express.Router();
 
@@ -26,5 +28,7 @@ router.use("/product", ProductRouter);
 router.use("/order", OrderRouter);
 router.use("/payment", PaymentRouter);
 router.use("/chatbot", ChatbotRouter);
+router.use("/admin", AdminRouter);
+router.use("/address", AddressRouter);
 
 module.exports = router;

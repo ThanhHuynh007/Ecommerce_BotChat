@@ -1,4 +1,5 @@
 const ProductRepository = require('../repositories/ProductRepository');
+const ProductType = require('../models/ProductType');
 const logger = require('../utils/logger');
 
 const createProduct = (newProduct) => {
@@ -93,11 +94,18 @@ const deleteManyProduct = (ids) => {
   });
 };
 
+const normalizePositiveNumber = (value, fallback) => {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed <= 0) return fallback;
+  return parsed;
+};
+
 const getAllProduct = (limit, page, sort, filter) => {
   return new Promise(async (resolve, reject) => {
     try {
-      const safeLimit = Number(limit);
-      const safePage = Number(page);
+      const safeLimit = normalizePositiveNumber(limit, 8);
+      const safePage = normalizePositiveNumber(page, 1);
+      const skip = (safePage - 1) * safeLimit;
 
       let sortOption = {};
       if (sort) {
@@ -142,9 +150,11 @@ const getAllProduct = (limit, page, sort, filter) => {
       const totalProduct = await ProductRepository.count(filterOption);
       const allProduct = await ProductRepository.findWithOptions(filterOption, {
         limit: safeLimit,
-        skip: safePage * safeLimit,
+        skip,
         sort: sortOption,
       });
+
+      const totalPages = Math.max(1, Math.ceil(totalProduct / safeLimit));
 
       resolve({
         status: 'OK',
@@ -152,7 +162,8 @@ const getAllProduct = (limit, page, sort, filter) => {
         data: {
           items: allProduct,
           total: totalProduct,
-          pageCurrent: safePage + 1,
+          pageCurrent: safePage,
+          totalPages,
           limit: safeLimit,
         },
       });
@@ -184,11 +195,61 @@ const getDetailsProduct = (id) => {
   });
 };
 
+const ensureTypeName = (value) => {
+  if (typeof value !== 'string') return '';
+  return value.trim();
+};
+
+const createProductType = (payload = {}) => {
+  return new Promise(async (resolve, reject) => {
+    try {
+      const typeName = ensureTypeName(payload.name || payload.type);
+      if (!typeName) {
+        return resolve({
+          status: 'ERR',
+          message: 'Type name is required',
+        });
+      }
+
+      const normalized = typeName.toLowerCase();
+      const existing = await ProductType.findOne({ normalized });
+      if (existing) {
+        return resolve({
+          status: 'ERR',
+          message: 'Type already exists',
+        });
+      }
+
+      const createdType = await ProductType.create({
+        name: typeName,
+        normalized,
+        description: ensureTypeName(payload.description) || '',
+      });
+
+      resolve({
+        status: 'OK',
+        message: 'SUCCESS',
+        data: createdType,
+      });
+    } catch (e) {
+      reject(e);
+    }
+  });
+};
+
 const getAllType = () => {
   return new Promise(async (resolve, reject) => {
     try {
-      const types = await ProductRepository.findWithOptions({}, { limit: 0, skip: 0, sort: {} });
-      const uniqueTypes = [...new Set(types.map((item) => item.type))];
+      const types = await ProductType.find().sort({ name: 1 }).lean();
+      if (types.length) {
+        return resolve({
+          status: 'OK',
+          message: 'SUCCESS',
+          data: types.map((item) => item.name),
+        });
+      }
+      const products = await ProductRepository.findWithOptions({}, { limit: 0, skip: 0, sort: {} });
+      const uniqueTypes = [...new Set(products.map((item) => item.type).filter(Boolean))];
       resolve({
         status: 'OK',
         message: 'SUCCESS',
@@ -208,4 +269,5 @@ module.exports = {
   getAllProduct,
   getDetailsProduct,
   getAllType,
+  createProductType,
 };

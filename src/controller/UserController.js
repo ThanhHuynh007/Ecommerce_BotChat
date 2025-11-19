@@ -3,6 +3,36 @@ const JwtService = require("../services/JwtService");
 const env = require("../config/env");
 const { success, error } = require("../utils/response");
 
+const setRefreshTokenCookie = (res, token) => {
+  if (!token) return;
+  res.cookie("refresh_token", token, {
+    httpOnly: true,
+    secure: env.nodeEnv === "production",
+    sameSite: "strict",
+  });
+};
+
+const sendLoginResponse = (res, response) => {
+  if (!response) {
+    return success(res, "SUCCESS", null);
+  }
+  const { refresh_token, ...payload } = response;
+  setRefreshTokenCookie(res, refresh_token);
+  const responseMessage = payload.message || "SUCCESS";
+  return success(res, responseMessage, payload);
+};
+
+const validateLoginInput = (email, password) => {
+  const reg = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!email || !password) {
+    return "The input is required";
+  }
+  if (!reg.test(email)) {
+    return "The input is email";
+  }
+  return null;
+};
+
 const createUser = async (req, res) => {
   try {
     const { name, email, password, confirmPassword, phone } = req.body;
@@ -25,21 +55,29 @@ const createUser = async (req, res) => {
 const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
-    const reg = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const isCheckEmail = reg.test(email);
-    if (!email || !password) {
-      return error(res, "The input is required");
-    } else if (!isCheckEmail) {
-      return error(res, "The input is email");
+    const validationMessage = validateLoginInput(email, password);
+    if (validationMessage) {
+      return error(res, validationMessage);
     }
     const response = await UserService.loginUser(req.body);
-    const { refresh_token, ...newResponse } = response;
-    res.cookie("refresh_token", refresh_token, {
-      httpOnly: true,
-      secure: env.nodeEnv === "production",
-      sameSite: "strict",
-    });
-    return success(res, newResponse.message, newResponse);
+    return sendLoginResponse(res, response);
+  } catch (e) {
+    return error(res, e.message || e, 500);
+  }
+};
+
+const loginAdmin = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    const validationMessage = validateLoginInput(email, password);
+    if (validationMessage) {
+      return error(res, validationMessage);
+    }
+    const response = await UserService.loginUser(req.body);
+    if (response?.user && !response.user.isAdmin) {
+      return error(res, "The account is not permitted", 403);
+    }
+    return sendLoginResponse(res, response);
   } catch (e) {
     return error(res, e.message || e, 500);
   }
@@ -132,6 +170,7 @@ const logoutUser = async (req, res) => {
 module.exports = {
   createUser,
   loginUser,
+  loginAdmin,
   updateUser,
   deleteUser,
   getAllUser,

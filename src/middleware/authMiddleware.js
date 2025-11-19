@@ -89,7 +89,7 @@ const authUserMiddleWare = (req, res, next) => {
     }
 
     const token = authHeader.split(' ')[1];
-    const userId = req.params.id;
+    const userId = req.params.id || req.params.userId;
 
     jwt.verify(token, env.tokens.access, function (err, user) {
         if (err) {
